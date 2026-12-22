@@ -214,8 +214,8 @@ export function createLodestar({ air, world, fx, ruin, scene, heard = null }) {
           vec2 rel = c - aSlab.xy; float l = max(length(rel), 1e-4), low = step(position.y, -0.5), h = fract(sin(dot(floor(rel * 3.0 + 0.5), vec2(12.9898, 78.233))) * 43758.5453);
           vec2 b = c - rel / l * min(l * 0.5, 0.25 + 0.5 * h) * low;
           P = vec3(b.x, mix(position.y, -(0.8 + 0.2 * fract(h * 7.31)), low), b.y);
-          float shared = mod(floor(aSlab.w / exp2(aCorner) + 0.001), 2.0);
-          push = normalize(vec3(rel.x, mix(1.0 - shared, -1.0, low), rel.y) + vec3(1e-5, 0.0, 0.0));
+          float isShared = mod(floor(aSlab.w / exp2(aCorner) + 0.001), 2.0);
+          push = normalize(vec3(rel.x, mix(1.0 - isShared, -1.0, low), rel.y) + vec3(1e-5, 0.0, 0.0));
         }
       }
       vL = aSlab.z > 0.5 ? P - vec3(aSlab.x, 0.0, aSlab.y) : P; vKind = aKind; vHit = aHit;
