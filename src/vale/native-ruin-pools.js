@@ -23,11 +23,11 @@ export function appendRuinPools(plan, ctx) {
   ];
   const shelf = { fixed: true, manual: true, role: 'shelf' };
   const z = -30;
-  b.span('ground', [397, -3, z - 2], [401 + 16 * 2.7, 1 + 15 * 2.7, z], shelf);
+  b.span('ground', [477, -3, z - 2], [481 + 16 * 2.7, 1 + 15 * 2.7, z], shelf);
   for (let i = 0; i < 224; i++) {
     const list = i < 72 ? sods : clods,
       size = list[i % list.length];
-    const at = [400 + (i % 16) * 2.7, Math.floor(i / 16) * 2.7, z + size[2] / 2 + 0.003];
+    const at = [480 + (i % 16) * 2.7, Math.floor(i / 16) * 2.7, z + size[2] / 2 + 0.003];
     b.box('earth', at, size, { manual: true, role: i < 72 ? 'sod' : 'clod' });
   }
 
@@ -36,10 +36,10 @@ export function appendRuinPools(plan, ctx) {
   const count = 420,
     row = 20,
     gap = 3.2;
-  b.span('ground', [517, -3, z - 2], [521 + row * gap, Math.ceil(count / row) * gap + 1, z], shelf);
+  b.span('ground', [597, -3, z - 2], [601 + row * gap, Math.ceil(count / row) * gap + 1, z], shelf);
   let prior;
   for (let i = 0; i < count; i++) {
-    const at = [520 + (i % row) * gap, Math.floor(i / row) * gap, z + 1.253];
+    const at = [600 + (i % row) * gap, Math.floor(i / row) * gap, z + 1.253];
     const id = b.box('stone', at, [2.1, 2.1, 2.5], { manual: true, role: 'pillar' });
     if (i) {
       const p = b.pieces[prior].pos;

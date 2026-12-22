@@ -11,7 +11,10 @@ export function surfaceAt(world, x, z) {
 // Terrain edits use the square height map including the apron around the
 // playable rectangle. On Meadow this remains the original 256 m texture.
 export function mapDistance(world, x, z) {
-  return (world.bounds?.x1 ?? 128) - Math.max(Math.abs(x), Math.abs(z));
+  const b = world.bounds;
+  // The valley is a rectangle, so measure to its nearest edge.
+  if (b) return Math.min(b.x1 - x, x - b.x0, b.z1 - z, z - b.z0);
+  return 128 - Math.max(Math.abs(x), Math.abs(z));
 }
 
 // Guided spells stay inside the playable region, keeping their original
@@ -20,9 +23,9 @@ export function clampAim(world, p, margin) {
   const b = world.bounds;
   if (b) {
     // Keep the final sample inside the last texel even when overshooting.
-    const edge = b.x1 - .001;
-    p.x = Math.min(edge, b.x1 - margin, Math.max(-edge, b.x0 + margin, p.x));
-    p.z = Math.min(edge, b.z1 - margin, Math.max(-edge, b.z0 + margin, p.z));
+    const lowX = b.x0 + .001, highX = b.x1 - .001, lowZ = b.z0 + .001, highZ = b.z1 - .001;
+    p.x = Math.min(highX, b.x1 - margin, Math.max(lowX, b.x0 + margin, p.x));
+    p.z = Math.min(highZ, b.z1 - margin, Math.max(lowZ, b.z0 + margin, p.z));
   } else {
     const dx = p.x - world.home[0], dz = p.z - world.home[1];
     const e = Math.hypot(dx, dz), most = world.edge - margin;

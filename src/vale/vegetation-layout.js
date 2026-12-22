@@ -1,7 +1,7 @@
 // Permanent placements. Generation and interaction are identical on all hardware.
 // Small ground plants and the silhouette beyond the map never affect the match.
 import { noise, rng } from '../noise.js';
-import { BOUNDS, SITES, ROADS, RIVER, BROOK } from './layout.js';
+import { BOUNDS, OLD_BOUNDS, SITES, ROADS, RIVER, BROOK } from './layout.js';
 import { FALLS } from './terrain.js';
 import { coverQuery } from './vegetation-cover.js';
 import { crownSpheres } from './vegetation-models.js';
@@ -183,7 +183,8 @@ export function plantVale(ctx) {
     plants = [],
     live = [],
     skyline = [];
-  const { x0, x1, z0, z1 } = BOUNDS;
+  // Seeded passes that predate the expansion keep the original rectangle, so their placements do not move.
+  const { x0, x1, z0, z1 } = OLD_BOUNDS;
   const level = (x, z) => world.waterAt?.(x, z) ?? world.water;
   const valid = (x, z, d = 1) => !excluded(x, z, d) && world.ground(x, z) > level(x, z) + 0.16;
   const sites = Object.values(SITES);
@@ -553,9 +554,22 @@ export function plantVale(ctx) {
       const u = x + distant() * 6,
         v = z + distant() * 6;
       if (u > x0 - 5 && u < x1 + 5 && v > z0 - 5 && v < z1 + 5) continue;
+      // Non-colliding skyline trees: keep them off the land that is now playable.
+      if (u > BOUNDS.x0 && u < BOUNDS.x1 && v > BOUNDS.z0 && v < BOUNDS.z1) continue;
       const stand = noise(u * 0.02 + 8, v * 0.021) * 0.64 + noise(u * 0.049, v * 0.047) * 0.31;
       if (distant() > 0.36 + stand) continue;
       tree(distant() < 0.85 ? 'pine' : 'oak', u, v, distant, null, true, 0.58 + distant() * 0.49 + stand * 0.35);
+    }
+  // Land added by the expansion gets its own seed and is appended after every older pass,
+  // so the IDs and placements above do not move.
+  const fresh = rng(918273), outside = (u, v) => u < x0 || u > x1 || v < z0 || v > z1;
+  for (let x = BOUNDS.x0 + 1; x < BOUNDS.x1; x += 6)
+    for (let z = BOUNDS.z0 + 1; z < BOUNDS.z1; z += 6) {
+      const u = x + fresh() * 5, v = z + fresh() * 5;
+      if (u > BOUNDS.x1 || v > BOUNDS.z1 || !outside(u, v)) continue;
+      const p = 0.1 + 0.5 * forest(u, v) + 0.1 * noise(u * 0.02, v * 0.02);
+      if (fresh() > p || plotsPlaced.blocked(u, v, 1) || slope(u, v) > 1.1) continue;
+      tree(fresh() < 0.6 ? 'pine' : 'oak', u, v, fresh);
     }
   world.nearColliders = movement.near;
   world.nearCollidersOnSegment = movement.segment;

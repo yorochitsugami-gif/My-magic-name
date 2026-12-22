@@ -22,7 +22,7 @@ import { VALE } from './vale/layout.js';
 import { daylight, VALLEY_MIST } from './vale/daylight.js';
 const day = daylight(VALE, globalThis.location?.search);
 export const SUN = new THREE.Vector3(...day.direction).normalize();
-export const MAP = VALE ? { x0: -320, z0: -320, size: 640 } : { x0: -128, z0: -128, size: 256 };
+export const MAP = VALE ? { x0: -448, z0: -576, size: 896 } : { x0: -128, z0: -128, size: 256 };
 const lin = (hex, k = 1) => new THREE.Color(hex).multiplyScalar(k);
 
 export function createAir() {

@@ -121,7 +121,8 @@ function engrave({ heights, trees, RIVER, BROOK, COAST, ROADS, CROSSINGS, SITES,
       const slope = height(x + 3, y + 3) - height(x - 3, y - 3);
       const light = Math.min(36, Math.max(-63, slope * 10)) + n + jitter(5);
       const green = clamp((h - 7) / 25 + n / 120);
-      const wheat = clamp(1 - Math.hypot(x - 112, y - 346) / 146 + n / 90);
+      // Same field as before the expansion: its offset is measured from the old corner (-320, -288).
+      const wheat = clamp(1 - Math.hypot(x - 240, y - 602) / 146 + n / 90);
       const contour = h > 10 && h % 5 < 0.15 + Math.abs(slope) * 0.06 ? 17 : 0;
       data[k] = 218 - green * 102 + light + wheat * 33 - contour;
       data[k + 1] = 205 - green * 60 + light * 0.86 - wheat * 12 - contour;

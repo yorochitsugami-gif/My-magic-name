@@ -9,7 +9,7 @@
 //
 // Flowers are the same idea: a stem and a head that faces the eye, standing where the ground says flowers grow.
 import * as THREE from 'three';
-import { shadowed } from './air.js';
+import { MAP, shadowed } from './air.js';
 import { rng } from './noise.js';
 import { VALE } from './vale/layout.js';
 import { performanceDetail, performanceMeadow } from './vale/environment-quality.js';
@@ -44,7 +44,9 @@ const SEED = PATCHES ? `attribute vec4 lawnPatch; ${SEED_SOURCE} uniform sampler
 
 // The outermost half-metre of the Bellwater fuel map has no slope
 // neighbour. Only the rendered grass uses the last full column instead.
-const SOIL_UV = VALE ? 'vec2(clamp(gUv.x, 1.5 / 1280.0, 1.0 - 1.5 / 1280.0), gUv.y)' : 'gUv';
+// The playable square is the MAP square, centred on (0, MAP.z0 + half).
+const DN_SOIL = MAP.size * 2, HALF_MAP = MAP.size / 2, CENTRE_Z = MAP.z0 + HALF_MAP;
+const SOIL_UV = VALE ? `vec2(clamp(gUv.x, 1.5 / ${DN_SOIL}.0, 1.0 - 1.5 / ${DN_SOIL}.0), gUv.y)` : 'gUv';
 const OUTER_FADE = 'float gKeep = 1.0 - smoothstep(uFade.x, uFade.y, gDist + (seed.z - 0.5) * uFade.z);';
 const INNER_FADE = 'smoothstep(uFade.w - 2.0, uFade.w + 2.0, gDist + (seed.w - 0.5) * 3.0)';
 const EMPTY = '{ gl_Position = vec4(0.0, 0.0, 2.0, 1.0); return; }';
@@ -54,7 +56,7 @@ const EMPTY = '{ gl_Position = vec4(0.0, 0.0, 2.0, 1.0); return; }';
 // width. Growth may multiply height by 2.1. Leave the fringe and moving
 // terrain to the ordinary projection after their final displacements.
 const CLIP_ROOT = CLIP ? /* glsl */ `
-  if (uLawn.z == 0.0 && abs(gW.x - 0.25) <= 320.0) {
+  if (uLawn.z == 0.0 && abs(gW.x - 0.25) <= ${HALF_MAP}.0) {
     vec3 gEye = mat3(viewMatrix) * (vec3(gW.x, gY + 0.32, gW.y) - cameraPosition);
     vec2 gScale = vec2(projectionMatrix[0][0], projectionMatrix[1][1]);
     vec2 gPad = sqrt(gScale * gScale + 1.0) * (uLawn.y > 0.0 ? ${performanceMeadow ? '3.3 : 1.65' : '2.95 : 1.48'});
@@ -90,8 +92,8 @@ const PLACE = /* glsl */ `
   ${VALE ? `
   // The north and south approaches already have 32 metres of extra
   // land. Thin the last few tufts before the height map ends.
-  if (abs(gW.y) > 312.0) gKeep *= 1.0 - smoothstep(314.0, 320.0, abs(gW.y) + seed.w * 2.0);
-  float gEdge = abs(gW.x - 0.25) - 320.0;
+  if (abs(gW.y - ${CENTRE_Z}.0) > ${HALF_MAP - 8}.0) gKeep *= 1.0 - smoothstep(${HALF_MAP - 6}.0, ${HALF_MAP}.0, abs(gW.y - ${CENTRE_Z}.0) + seed.w * 2.0);
+  float gEdge = abs(gW.x - 0.25) - ${HALF_MAP}.0;
   if (gEdge > 4.0) gKeep = 0.0;
   else if (gEdge > 0.0) {
     float gU = (gEdge * 2.0 + (gW.x > 0.0 ? 9.5 : 0.5)) / 18.0;
@@ -276,8 +278,8 @@ function scatter(geometries, own, count, seed, air, riding) {
         const sign = doorPatch?.(cx, cz, size) ? -1 : 1;
         // Skip whole batches as the decorative fringe fades. Preserve
         // every blade in any patch that reaches into the playable map.
-        const visibleBatches = x >= 320 || x + size <= -320
-          ? Math.max(1, Math.round(perPatch * (1 - (Math.abs(cx) - 320) * 0.245)))
+        const visibleBatches = x >= HALF_MAP || x + size <= -HALF_MAP
+          ? Math.max(1, Math.round(perPatch * (1 - (Math.abs(cx) - HALF_MAP) * 0.245)))
           : perPatch;
         if (starts) {
           const slot = n >> 2, mark = sign * visibleBatches;

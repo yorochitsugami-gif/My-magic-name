@@ -112,7 +112,8 @@ export function waterTiles(ctx, falls) {
   // Split on existing block boundaries so the frustum can reject more of
   // the sheet, preserving the full mesh under excavated hills and banks.
   const tiles = performanceDetail && ctx.quality === 'low' ? 4 : 2;
-  const n = ctx.quality === 'high' ? 400 : 320;
+  // Scaled from the old 400 and 320 for the 640 m map. Both are multiples of 16 at 896 m.
+  const n = ctx.quality === 'high' ? 560 : 448;
   const pitch = n + 1,
     cells = pitch * pitch,
     step = MAP.size / n;

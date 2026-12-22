@@ -137,12 +137,17 @@ const hills = [
   [-63,56,54,47,4.5], [-176,162,68,58,5], [-101,111,32,46,6],
   [-249,165,70,63,7], [-9,132,45,52,5], [19,173,57,59,9],
   [76,223,48,44,7], [105,110,36,25,2.5], [245,169,50,50,7],
+  // Beyond the old edges: clear of the original rectangle by their width (x) and depth (z) plus a margin.
+  [-400,-120,50,80,12], [-420,60,40,60,8], [-410,-300,40,60,9],
+  [-390,-430,60,60,10], [-180,-450,80,60,12], [260,-440,90,70,14], [60,-500,70,50,10],
 ].map(([x,z,w,d,h]) => ({x,z,h,iw:1/(w*w),id:1/(d*d)}));
 // Bake cells visit the same few hills repeatedly. Keep their exact order
 // and include every hill within the largest possible noise warp. Beyond
 // the editable field retain the full list for the horizon sampler.
-const hillBins = Array.from({ length: 100 }, (_, i) => {
-  const x = (i % 10) * 64 - 288, z = Math.floor(i / 10) * 64 - 288;
+// The 64 m cells start on the same lattice as before (-448 + 128 = -320), so the old valley keeps its lists.
+const HX0 = -448, HX1 = 448, HZ0 = -576, HZ1 = 320, HCX = (HX1 - HX0) / 64;
+const hillBins = Array.from({ length: HCX * (HZ1 - HZ0) / 64 }, (_, i) => {
+  const x = HX0 + (i % HCX) * 64 + 32, z = HZ0 + Math.floor(i / HCX) * 64 + 32;
   // Each signed Perlin gradient is bounded by 2, noise scales by 1.4.
   return hills.filter(h => Math.abs(h.x - x) <= 32 + 9 + 1 / Math.sqrt(h.iw) &&
     Math.abs(h.z - z) <= 32 + 18 + 1 / Math.sqrt(h.id));
@@ -154,8 +159,8 @@ function hillsAt(x, z) {
   const north = smooth(-90, -278, z), west = smooth(-135, -273, x);
   let y = 6.1 + north * 20 + west * 5 + 2.7 * n + 0.9 * detail + 0.23 * grain;
   const px = x + detail * 3.2, pz = z + n * 6.1;
-  const local = x >= -320 && x < 320 && z >= -320 && z < 320
-    ? hillBins[Math.floor((x + 320) / 64) + Math.floor((z + 320) / 64) * 10] : hills;
+  const local = x >= HX0 && x < HX1 && z >= HZ0 && z < HZ1
+    ? hillBins[Math.floor((x - HX0) / 64) + Math.floor((z - HZ0) / 64) * HCX] : hills;
   for (let i = 0; i < local.length; i++) {
     const h = local[i], dx = px - h.x, dz = pz - h.z;
     const v = 1 - dx * dx * h.iw - dz * dz * h.id;
@@ -278,28 +283,29 @@ function sample(x, z, out) {
 
 // One metre samples are shared by simulation and graphics. The cache is
 // allocated only for this map. Outside it, draw the distant hills directly.
-const HALF = 320, N = HALF * 2 + 1;
+// The grid covers the whole MAP (see air.js), which begins at (HX0, HZ0).
+const NX = HX1 - HX0 + 1, NZ = HZ1 - HZ0 + 1;
 let base, levels;
 const tmp = { y: 0, water: 0 };
 function bake() {
-  base = new Float32Array(N * N);
-  levels = new Float32Array(N * N);
-  for (let j = 0, k = 0; j < N; j++) {
-    for (let i = 0; i < N; i++, k++) {
-      sample(i - HALF, j - HALF, tmp);
+  base = new Float32Array(NX * NZ);
+  levels = new Float32Array(NX * NZ);
+  for (let j = 0, k = 0; j < NZ; j++) {
+    for (let i = 0; i < NX; i++, k++) {
+      sample(i + HX0, j + HZ0, tmp);
       base[k] = tmp.y;
       levels[k] = tmp.water;
     }
   }
 }
 function read(x, z, field) {
-  const u = x + HALF, v = z + HALF, i = Math.floor(u), j = Math.floor(v);
-  if (i < 0 || j < 0 || i >= N - 1 || j >= N - 1) {
+  const u = x - HX0, v = z - HZ0, i = Math.floor(u), j = Math.floor(v);
+  if (i < 0 || j < 0 || i >= NX - 1 || j >= NZ - 1) {
     sample(x, z, tmp);
     return field === levels ? tmp.water : tmp.y;
   }
-  const k = j * N + i, fx = u - i, fz = v - j;
-  return mix(mix(field[k], field[k + 1], fx), mix(field[k + N], field[k + N + 1], fx), fz);
+  const k = j * NX + i, fx = u - i, fz = v - j;
+  return mix(mix(field[k], field[k + 1], fx), mix(field[k + NX], field[k + NX + 1], fx), fz);
 }
 export function height(x, z) { if (!base) bake(); return read(x, z, base); }
 export function waterAt(x, z) { if (!base) bake(); return read(x, z, levels); }

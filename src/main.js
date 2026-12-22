@@ -2703,6 +2703,17 @@ if (!capture) {
       useDevice('touch');
     }, true);
   }
+  // A desktop browser on a touchscreen keeps its desktop user agent, so it starts with keys.
+  // Its first touch on the sandbox title (before anything has begun, so nothing is lost)
+  // reloads once with touch controls. touch=0 still opts out.
+  if (SANDBOX && !touchMode && !q.has('touch') && !capture && !testing) {
+    addEventListener('pointerdown', e => {
+      if (e.pointerType !== 'touch' || begun) return;
+      const url = new URL(location.href);
+      url.searchParams.set('touch', '1');
+      location.replace(url.toString());
+    }, { capture: true, once: true });
+  }
   if (touchMode && spells) {
     addEventListener('pointerup', e => {
       if (touchActive && ready && !begun && !titleOn) {

@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { sstep } from '../shape.js';
 import { noise, rng } from '../noise.js';
 import { ROADS } from './layout.js';
+import { MAP as VALE_MAP } from '../air.js';
 import { SETTS } from './roads-surface.js';
 
 // One texel per 1.25 m, for pigment whose smallest noise cell spans 11 m.
@@ -530,7 +531,7 @@ function grassFringe(scene, tex) {
     const at = (v, i) => {
       v.fromBufferAttribute(pos, i);
       const h = v.y;
-      v.set(2 * (Math.abs(v.x - 0.25) - 320), 2 * (v.z + 319.75), 0);
+      v.set(2 * (Math.abs(v.x - 0.25) - VALE_MAP.size / 2), 2 * (v.z - VALE_MAP.z0 - 0.25), 0);
       return h;
     };
     for (let t = 0; t < ix.length; t += 3) {
@@ -633,7 +634,7 @@ export function createTerrainDetail(uniforms, map, n) {
     // Include neighbouring texels for the linearly interpolated edge.
     // The decorative skirt uses the nearest full column of meadow. Keep
     // it off the sea and continue to reject everything beyond the skirt.
-    if (x + size < -323.75 || x > 324.25) return false;
+    if (x + size < -map.size / 2 - 3.75 || x > map.size / 2 + 4.25) return false;
     const i0 = Math.min(n - 2, Math.max(0, Math.floor((x - map.x0) / cell - 0.51)));
     const j0 = Math.max(0, Math.floor((z - map.z0) / cell - 0.51));
     const i1 = Math.max(1, Math.min(n - 1, Math.ceil((x + size - map.x0) / cell - 0.49)));

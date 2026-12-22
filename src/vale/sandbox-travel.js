@@ -30,8 +30,8 @@ const percent = (x, size) => (Math.min(1, Math.max(0, x / size)) * 100).toFixed(
 // Labels sit below the illustrated buildings. All distances and player
 // coordinates come from the live simulation, including after destruction.
 const labels = {
-  copper:[18.5,26.6], hushwood:[48.4,22.8], star:[73.6,16.5], academy:[79.5,38.2],
-  bellbridge:[48,54.8], inn:[47.5,69.5], cider:[17.3,62.7], saltwind:[79.5,81.7],
+  copper:[27.5,49.2], hushwood:[48.9,46.6], star:[66.9,42.2], academy:[71.1,57.2],
+  bellbridge:[48.6,68.7], inn:[48.2,78.9], cider:[26.6,74.2], saltwind:[71.1,87.3],
 };
 const ornament = '<svg class="st-flourish" viewBox="0 0 196 12" aria-hidden="true"><path d="M0 6 85 5 90 6 85 7ZM196 6 111 5 106 6 111 7ZM98 0 104 6 98 12 92 6Z"/></svg>';
 const corner = '<svg class="st-corner" viewBox="0 0 90 90" aria-hidden="true"><path d="M1 83V30L9 22V9H22L30 1H83M9 67V37Q9 30 24 24Q30 9 37 9H67M16 16L21 18L18 21Z"/><path fill="currentColor" d="M9 76 6 68 9 59 12 68ZM76 9 68 6 59 9 68 12ZM24 24Q26 35 35 35Q35 26 24 24Z"/></svg>';

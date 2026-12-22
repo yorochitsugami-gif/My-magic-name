@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { height } from './terrain.js';
 import { RIVER } from './layout.js';
+import { MAP } from '../air.js';
 import { distantTerrain } from './distant-terrain.js';
 import { performanceDetail } from './environment-quality.js';
 
@@ -9,6 +10,8 @@ import { performanceDetail } from './environment-quality.js';
 // All transitions use identical half-metre samples. In Performance mode
 // adjacent distant patches can also agree on a sparser shared edge.
 const TILE = 64, HALF = TILE / 2, CELL = 0.5, OFFSET = CELL / 2;
+// The playable square is the MAP square. Its centre and half-width drive the rings and the carving.
+const SQUARE_HALF = MAP.size / 2, SQUARE_X = MAP.x0 + SQUARE_HALF, SQUARE_Z = MAP.z0 + SQUARE_HALF;
 const STEPS = [CELL, 1, 2, 4];
 const CUTS = { high: [36, 112, 240], medium: [27, 88, 185], low: performanceDetail ? [17, 44, 104] : [16, 62, 132] };
 // ?finegrid=0 keeps the full 64m draw for isolated A/B captures.
@@ -132,13 +135,17 @@ function headwaterDetail(p, indices) {
 function horizon(side) {
   const positions = [], indices = [];
   let prev = 0, pn = 0;
-  for (let r = 320; r < 880; r += r === 320 ? 4 : r < 352 ? 8 : 16) {
-    const start = positions.length / 3, n = r === 320 ? 1280 : r === 324 ? 320 : r < 353 ? 160 : 96;
+  const edge = SQUARE_HALF;
+  // Each ring lies a further (r - edge) outside the square. The first ring is the MAP edge.
+  for (let r = edge; r < edge + 560; r += r === edge ? 4 : r < edge + 32 ? 8 : 16) {
+    const start = positions.length / 3, n = r === edge ? MAP.size * 2 : r === edge + 4 ? 320 : r < edge + 33 ? 160 : 96;
+    const off = r - edge;
     for (let i = 0; i <= n; i++) {
-      const a = r * ((2 * i) / n - 1);
-      const x = OFFSET + [a, r, -a, -r][side], z = OFFSET + [-r, a, r, -a][side];
-      const y = r === 320
-        ? height(Math.min(319.75, x), Math.min(319.75, z)) : height(x, z);
+      const t = (2 * i) / n - 1;
+      const x = OFFSET + SQUARE_X + [t * (edge + off), edge + off, -t * (edge + off), -(edge + off)][side];
+      const z = OFFSET + SQUARE_Z + [-(edge + off), t * (edge + off), edge + off, -t * (edge + off)][side];
+      const y = r === edge
+        ? height(Math.min(MAP.x0 + MAP.size - 0.25, x), Math.min(MAP.z0 + MAP.size - 0.25, z)) : height(x, z);
       positions.push(x, y, z);
     }
     if (pn) {
@@ -228,7 +235,7 @@ function distantHills(rim) {
   }
   return {
     carve(x, z, radius, drop) {
-      if (Math.max(Math.abs(x-OFFSET), Math.abs(z-OFFSET)) + radius <= 320) return;
+      if (Math.max(Math.abs(x-OFFSET-SQUARE_X), Math.abs(z-OFFSET-SQUARE_Z)) + radius <= SQUARE_HALF) return;
       for (const strip of strips) {
         const { p, depth, original, box } = strip;
         if (x+radius < box.min.x || z+radius < box.min.z || x-radius > box.max.x || z-radius > box.max.z) continue;
@@ -236,7 +243,7 @@ function distantHills(rim) {
         for (let i = 0; i < p.count; i++) {
           const X = p.getX(i), Z = p.getZ(i);
           const d2 = ((X-x)**2 + (Z-z)**2) / (radius*radius);
-          if (d2 >= 1 || Math.max(Math.abs(X-OFFSET),Math.abs(Z-OFFSET)) < 320.5) continue;
+          if (d2 >= 1 || Math.max(Math.abs(X-OFFSET-SQUARE_X),Math.abs(Z-OFFSET-SQUARE_Z)) < SQUARE_HALF + 0.5) continue;
           const d = drop * (1-d2)**2 * (.93 + .07*Math.sin(3*X+1.7*Z));
           if (d <= depth.getX(i)) continue;
           if (!original.has(i)) original.set(i, p.getY(i));
@@ -267,7 +274,7 @@ export function createValeLand(group, landMaterial, quality, farMagic = false) {
   // ground they hide. Both terrain passes still precede the sky (90).
   const groundOrder = performanceDetail && quality === 'low' ? 8 : 0;
   let cut = CUTS[quality] ?? CUTS.medium;
-  for (let z = -320 + HALF; z < 320; z += TILE) for (let x = -320 + HALF; x < 320; x += TILE) {
+  for (let z = MAP.z0 + HALF; z < MAP.z0 + MAP.size; z += TILE) for (let x = MAP.x0 + HALF; x < MAP.x0 + MAP.size; x += TILE) {
     // The shader displaces the flat template vertically. Bound each patch
     // using its local relief plus room for craters and raised foundations.
     let lo = Infinity, hi = -Infinity;

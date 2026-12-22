@@ -3,7 +3,10 @@
 const query = new URLSearchParams(globalThis.location?.search ?? '');
 export const SANDBOX = query.has('sandbox') && !['boss', 'versus', 'hands', 'royale', 'drill', 'arena'].some(k => query.has(k));
 export const VALE = SANDBOX && query.get('map') !== 'meadow';
-export const BOUNDS = { x0: -320, x1: 320, z0: -288, z1: 288 };
+// The playable valley. Seeded passes that predate the expansion keep OLD_BOUNDS,
+// so every existing tree and rock keeps its place and ID.
+export const BOUNDS = { x0: -448, x1: 448, z0: -544, z1: 288 };
+export const OLD_BOUNDS = { x0: -320, x1: 320, z0: -288, z1: 288 };
 export const SITES = Object.fromEntries([
   ['bellbridge', 'Bellbridge', -13, -8, 48],
   ['copper', 'Copper Falls', -202, -156, 38],

@@ -57,6 +57,8 @@ const {raw,wet,level}=landscape(landscapeData);
 // The ground can be dug. How far each place has been moved from how it was made (m): below 0 dug out, above 0 heaped
 // up. One number for each cell of the picture of its height, read between cells as the picture is.
 const DN = MAP.size * 2, DCELL = MAP.size / DN;
+// The playable square is the MAP square. Its centre is (0, CENTRE_Z) in the shaders below.
+const CENTRE_Z = MAP.z0 + MAP.size / 2;
 const lineGrid = Object.freeze({ x0: MAP.x0, z0: MAP.z0, size: MAP.size, n: DN });
 // (A hole can go this far below the water that lies under the meadow, at the height of the stream: then there is water in the bottom of it.)
 const SUNK = 0.95;
@@ -889,16 +891,16 @@ export async function createWorld({ air, scene, renderer, say, turn, farMagic = 
   float lhx = texture2D(tHeight, lUv + vec2(lE, 0.0)).r - texture2D(tHeight, lUv - vec2(lE, 0.0)).r, lhz = texture2D(tHeight, lUv + vec2(0.0, lE)).r - texture2D(tHeight, lUv - vec2(0.0, lE)).r;
   vWorld = transformed; vNw = normalize(vec3(-lhx, 2.0 * uMap.w * lE, -lhz));` : VALE ? /* glsl */ `#include <begin_vertex>
   // Use the exact same half-float sample as the last row of the near map.
-  vec2 lRing = abs(position.xz - vec2(0.25));
+  vec2 lRing = abs(position.xz - vec2(0.25, ${CENTRE_Z + 0.25}));
   vNw = normal;
-  if (max(lRing.x, lRing.y) < 320.5) {
+  if (max(lRing.x, lRing.y) < ${MAP.size / 2}.5) {
     vec2 uv = mapUv(position.xz), ex = vec2(1.0 / ${DN}.0, 0.0);
     transformed.y = texture2D(tHeight, uv).r;
     float dx = texture2D(tHeight, uv - ex).r - texture2D(tHeight, uv + ex).r;
     float dz = texture2D(tHeight, uv - ex.yx).r - texture2D(tHeight, uv + ex.yx).r;
     vNw = normalize(vec3(dx, 1.0, dz));
   }
-  vWorld = transformed; ${outer ? 'vFault = max(lRing.x, lRing.y) < 320.5 ? max(0.,-texture2D(tHeight,mapUv(position.xz)).g) : fault;' : ''}` : '#include <begin_vertex>\n  vWorld = position; vNw = normal;' + (outer ? ' vFault = fault;' : ''),
+  vWorld = transformed; ${outer ? `vFault = max(lRing.x, lRing.y) < ${MAP.size / 2}.5 ? max(0.,-texture2D(tHeight,mapUv(position.xz)).g) : fault;` : ''}` : '#include <begin_vertex>\n  vWorld = position; vNw = normal;' + (outer ? ' vFault = fault;' : ''),
       fragmentPars: 'varying vec3 vWorld; varying vec3 vNw; uniform vec4 uPurpleCut; uniform vec2 uPurpleHeat; uniform float uRiftCount; uniform vec4 uFold,uAxis;' + (outer ? ' varying float vFault;' : '') + (VALE ? CRAGS : '') + (near && VALE ? PAVING : '')
         + (lean ? 'uniform vec3 uLandActive;' : '') + (pigment ? 'uniform sampler2D tPigment;' : ''),
       fragment: /* glsl */ `
@@ -937,8 +939,8 @@ export async function createWorld({ air, scene, renderer, say, turn, farMagic = 
   // Past the height texture, continue the beach on the actual triangles.
   // Only the headwater lies above sea level on the outer ring. Its last
   // reach rises another metre before it levels off in the hills.
-  float lExtent = max(abs(xz.x), abs(xz.y));
-  float lVerge = smoothstep(319.0, 325.0, lExtent);
+  float lExtent = max(abs(xz.x), abs(xz.y - ${CENTRE_Z}.0));
+  float lVerge = smoothstep(${MAP.size / 2 - 1}.0, ${MAP.size / 2 + 5}.0, lExtent);
   if (inMap < 1.0) {
     float lLevel = -0.14;
     if (xz.y < -316.0 && abs(xz.x + 172.0) < 20.0) {
@@ -970,7 +972,7 @@ export async function createWorld({ air, scene, renderer, say, turn, farMagic = 
   // On the wooded slopes the clearings run down between broken spurs,
   // rather than stopping at a contour line around the entire mountain.
   float lPines = smoothstep(0.28, 0.72, (1.0 - lBreak) * 0.68 + lRock * 0.32);
-  float lWooded = max(lHigh, smoothstep(324.0, 367.0, lExtent)) * (0.19 + 0.63 * lPines);
+  float lWooded = max(lHigh, smoothstep(${MAP.size / 2 + 4}.0, ${MAP.size / 2 + 47}.0, lExtent)) * (0.19 + 0.63 * lPines);
   lCol = mix(lCol, uG4 * vec3(0.53, 0.43, 0.86) * (0.59 + 0.73 * lSward.g), lWooded);
   if (lSteep > 0.01 && lD < 104.0 && lHigh < 1.0) {
     // Wind-cut shelves. Offset horizontal bands by the shape of the rock,
@@ -1106,7 +1108,7 @@ export async function createWorld({ air, scene, renderer, say, turn, farMagic = 
   ${VALE ? `
   // The playable rectangle ends before the square ground mesh does.
   // Its outer strip shares the hillside trees with the horizon ring.
-  if (abs(xz.y) > 282.0 || abs(xz.x) > 314.0)
+  if (xz.y > 282.0 || xz.y < ${BOUNDS.z0 + 6}.0 || abs(xz.x) > ${BOUNDS.x1 - 6}.0)
     lCol *= 1.0 - texture2D(tValeSkyline, xz / 1024.0 + 0.5).r * vec3(1.1, 0.95, 0.71);
   ` : ''}
   // (dug ground shades itself: the side of a hole toward the sun throws its shadow across the floor. The picture of
@@ -1575,7 +1577,7 @@ export async function createWorld({ air, scene, renderer, say, turn, farMagic = 
     }
     // and the ranges past them, one behind another, to the mountain
     const RANGES = [
-      { far: 520, lo: 2.5, hi: 6.5, f: 2.4, pig: '#2f8a52', s: 3, wood: 1 },
+      { far: 760, lo: 2.5, hi: 6.5, f: 2.4, pig: '#2f8a52', s: 3, wood: 1 },
       { far: 900, lo: 4.5, hi: 9.5, f: 2.0, pig: '#3f7fa0', s: 11, wood: 0.5 },
       { far: 1500, lo: 6.5, hi: 13, f: 1.7, pig: '#5f86c8', s: 19, wood: 0 },
       { far: 2400, lo: 8, hi: 14, f: 1.4, pig: '#8fa8e0', s: 29, wood: 0, peak: true },

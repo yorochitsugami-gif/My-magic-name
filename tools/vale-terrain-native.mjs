@@ -7,7 +7,7 @@ import * as T from 'three';
 globalThis.location = new URL('http://localhost/?sandbox');
 const { createAir, MAP } = await import('../src/air.js');
 const { gradeNamed } = await import('../src/quality.js');
-assert.equal(MAP.size, 640);
+assert.equal(MAP.size, 896);
 
 const bytes = array => Buffer.from(array.buffer, array.byteOffset, array.byteLength);
 const large = process.argv.includes('--large');

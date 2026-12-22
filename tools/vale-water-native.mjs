@@ -11,7 +11,7 @@ const { height, waterAt } = await import('../src/vale/terrain.js');
 const { kit } = await import('../src/vale/buildings-kit.js');
 const { mill } = await import('../src/vale/buildings-mill.js');
 const { WATER_BED, WATER_FRONT } = await import('../src/vale/water-spells.js');
-assert.equal(MAP.size, 640);
+assert.equal(MAP.size, 896);
 const x = -15, z = 276;
 const sea = waterAt(x, z);
 assert.ok(sea - height(x, z) > 1.3, 'deep boil case');
